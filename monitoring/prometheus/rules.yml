@@ -1,0 +1,33 @@
+groups:
+  - name: orders
+    rules:
+      - alert: ReplicaUnavailable
+        expr: |
+          (probe_success{job="http",component=~"app-.+"} == 0)
+          and on() (sum(probe_success{job="http",component=~"app-.+"}) == 1)
+          and on() (probe_success{job="http",component="proxy"} == 1)
+        for: 4s
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.component }} failed its readiness check while Nginx still served orders"
+
+      - alert: ProxyUnavailable
+        expr: probe_success{job="http",component="proxy"} == 0
+        for: 4s
+        labels: {severity: critical}
+        annotations:
+          summary: Nginx did not return HTTP 200 on /healthz
+
+      - alert: DatabaseUnavailable
+        expr: max(til_db_up{job="app"}) == 0
+        for: 6s
+        labels: {severity: critical}
+        annotations:
+          summary: No reporting application instance can query PostgreSQL
+
+      - alert: ProbeMissing
+        expr: (count(probe_success{job="http"}) or vector(0)) < 3
+        for: 6s
+        labels: {severity: warning}
+        annotations:
+          summary: Missing probe results. Check the blackbox exporter and scrape targets.

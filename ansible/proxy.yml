@@ -1,0 +1,42 @@
+---
+- name: Apply Nginx response policy
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    lab_env: dev
+    proxy: "til-{{ lab_env }}-proxy"
+
+  tasks:
+    - name: Restrict the target to a lab environment
+      ansible.builtin.assert:
+        that:
+          - lab_env in ['dev', 'stage', 'prod']
+        quiet: true
+
+    - name: Validate the complete Nginx configuration before installing the policy
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -i
+          - "{{ proxy }}"
+          - sh
+          - -ec
+          - "{{ lookup('ansible.builtin.file', 'stage.sh') }}"
+          - stage-policy
+          - "{{ 'preview' if ansible_check_mode else 'apply' }}"
+        stdin: "{{ lookup('ansible.builtin.template', 'policy.conf.j2') }}"
+        stdin_add_newline: false
+      register: policy
+      check_mode: false
+      changed_when: policy.stdout == 'changed'
+      notify: Reload Nginx
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.command:
+        argv: [docker, exec, "{{ proxy }}", nginx, -s, reload]
+      changed_when: false
+      when: not ansible_check_mode

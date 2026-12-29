@@ -1,0 +1,115 @@
+{
+  "after_recreate": {
+    "app-1": 10,
+    "app-2": 10
+  },
+  "ansible_changes": 0,
+  "baseline": {
+    "app-1": 10,
+    "app-2": 10
+  },
+  "drift": {
+    "module.web.docker_container.app[\"app-1\"]": "update"
+  },
+  "engine": "29.9.2",
+  "failover": {
+    "after_restart": {
+      "app-1": 10,
+      "app-2": 10
+    },
+    "degraded": {
+      "firing": [
+        "ReplicaUnavailable"
+      ],
+      "notifications": [
+        {
+          "component": "app-2",
+          "name": "ReplicaUnavailable",
+          "start": "2026-12-29T03:43:29.62Z",
+          "status": "firing"
+        }
+      ],
+      "panels": 6,
+      "phase": "degraded",
+      "readiness": {
+        "app-1": 1.0,
+        "app-2": 0.0,
+        "proxy": 1.0
+      },
+      "rules": 4
+    },
+    "during_outage": {
+      "app-1": 20
+    },
+    "healthy": {
+      "firing": [],
+      "notifications": [],
+      "panels": 6,
+      "phase": "healthy",
+      "readiness": {
+        "app-1": 1.0,
+        "app-2": 1.0,
+        "proxy": 1.0
+      },
+      "rules": 4
+    },
+    "recovered": {
+      "firing": [],
+      "notifications": [
+        {
+          "component": "app-2",
+          "name": "ReplicaUnavailable",
+          "start": "2026-12-29T03:43:29.62Z",
+          "status": "firing"
+        },
+        {
+          "component": "app-2",
+          "name": "ReplicaUnavailable",
+          "start": "2026-12-29T03:43:29.62Z",
+          "status": "resolved"
+        }
+      ],
+      "panels": 6,
+      "phase": "recovered",
+      "readiness": {
+        "app-1": 1.0,
+        "app-2": 1.0,
+        "proxy": 1.0
+      },
+      "rules": 4
+    }
+  },
+  "final": {
+    "app-1": 10,
+    "app-2": 10
+  },
+  "final_plan": {},
+  "finished_utc": "2026-12-29T03:45:11.214025+00:00",
+  "recovery": {
+    "backup_bytes": 2337,
+    "final_total_cents": 12500,
+    "merged_total_cents": 14000,
+    "preserved_id": 9001,
+    "restored_cents": 5800,
+    "restored_id": 2,
+    "resumed": false,
+    "status": "passed"
+  },
+  "recreate": {
+    "module.web.docker_container.app[\"app-2\"]": "create"
+  },
+  "scale_in": {
+    "module.web.docker_container.app[\"app-3\"]": "delete"
+  },
+  "scale_out": {
+    "module.web.docker_container.app[\"app-3\"]": "create"
+  },
+  "started_utc": "2026-12-29T03:42:30.782715+00:00",
+  "status": "passed",
+  "terraform": "1.12.2",
+  "three_replicas": {
+    "app-1": 7,
+    "app-2": 6,
+    "app-3": 7
+  }
+}

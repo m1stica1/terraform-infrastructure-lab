@@ -1,0 +1,16 @@
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.auto.tfvars
+override.tf
+*_override.tf
+*.log
+*.dump
+.env
+.env.*
+__pycache__/
+*.pyc
+.run/
+secrets/
+*.retry

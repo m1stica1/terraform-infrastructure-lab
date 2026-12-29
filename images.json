@@ -1,0 +1,7 @@
+{
+  "terraform": "hashicorp/terraform:1.12.2@sha256:f5ac787eee9d292b6a3b97d40f04019ce08189d356233fc73d5ec7ef8529cce2",
+  "tflint": "ghcr.io/terraform-linters/tflint:v0.58.1@sha256:0aedaea76dec88c8d19692986952bf80f77452ee74188866fd378375bcdd9d29",
+  "checkov": "bridgecrew/checkov:3.2.471@sha256:b62188361e833172ee157251672ef31a8fcffd78e28211d34d761c8ecbe024cf",
+  "db": "postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5",
+  "proxy": "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236"
+}

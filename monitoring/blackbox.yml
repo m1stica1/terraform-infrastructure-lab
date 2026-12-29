@@ -1,0 +1,9 @@
+modules:
+  http_ready:
+    prober: http
+    timeout: 1400ms
+    http:
+      preferred_ip_protocol: ip4
+      ip_protocol_fallback: false
+      valid_status_codes: [200]
+      follow_redirects: false

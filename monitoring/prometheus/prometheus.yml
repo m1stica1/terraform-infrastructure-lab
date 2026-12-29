@@ -1,0 +1,35 @@
+global:
+  scrape_interval: 2s
+  evaluation_interval: 2s
+  scrape_timeout: 1800ms
+
+rule_files: [rules.yml]
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: http
+    metrics_path: /probe
+    params:
+      module: [http_ready]
+    static_configs:
+      - targets: ["http://proxy/healthz"]
+        labels: {component: proxy}
+      - targets: ["http://app-1:8080/healthz"]
+        labels: {component: app-1}
+      - targets: ["http://app-2:8080/healthz"]
+        labels: {component: app-2}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [component]
+        target_label: instance
+      - target_label: __address__
+        replacement: probes:9115
+
+  - job_name: app
+    static_configs:
+      - targets: ["app-1:8080", "app-2:8080"]

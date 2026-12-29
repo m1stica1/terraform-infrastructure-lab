@@ -1,0 +1,35 @@
+{
+  "checked_utc": "2026-12-29T03:40:44.681620+00:00",
+  "dev": {
+    "containers": 4,
+    "endpoint": "http://127.0.0.1:18080",
+    "networks": 2,
+    "responses": {
+      "app-1": 10,
+      "app-2": 10
+    },
+    "volumes": 3
+  },
+  "prod": {
+    "containers": 5,
+    "endpoint": "http://127.0.0.1:18082",
+    "networks": 2,
+    "responses": {
+      "app-1": 7,
+      "app-2": 6,
+      "app-3": 7
+    },
+    "volumes": 3
+  },
+  "stage": {
+    "containers": 4,
+    "endpoint": "http://127.0.0.1:18081",
+    "networks": 2,
+    "responses": {
+      "app-1": 10,
+      "app-2": 10
+    },
+    "volumes": 3
+  },
+  "status": "passed"
+}

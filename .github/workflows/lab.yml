@@ -1,0 +1,53 @@
+name: Terraform Infrastructure Lab
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Contracts and static checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Validate Terraform, Dockerfile, Python and Prometheus
+        run: python3 tests/validate.py
+
+  integration:
+    name: Live deployment and recovery
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Apply the dev plan and configure Nginx
+        run: python3 -u lab.py up
+      - name: Exercise failover, alerting, drift, scaling and restore
+        run: python3 -u lab.py drill --monitoring
+      - name: Publish the sanitized drill report
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: dev-drill
+          path: .run/drill.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove monitoring and Terraform resources
+        if: always()
+        run: |
+          docker compose -f monitoring/compose.yaml down -v
+          python3 -u lab.py down
+          test -z "$(docker ps -aq --filter label=io.github.m1stica1.til=dev)"
+          test -z "$(docker volume ls -q --filter label=io.github.m1stica1.til=dev)"
+          test -z "$(docker network ls -q --filter 'name=^til-dev-(web|data)$')"

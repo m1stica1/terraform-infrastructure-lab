@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="640" viewBox="0 0 1100 640" role="img" aria-labelledby="title description">
+  <title id="title">Terraform Infrastructure Lab — dev topology</title>
+  <desc id="description">The web and data Terraform modules are reused for dev, stage and prod. On dev, localhost port 18080 reaches Nginx, which balances requests between two Python replicas on the web bridge. The replicas also use an internal Docker bridge to reach PostgreSQL. Database files, backups and credentials have separate volumes. The apps mount credentials read-only. Ansible applies response headers. Optional dev monitoring connects Prometheus to Grafana and Alertmanager. Alerts go to a local webhook and optionally to Telegram.</desc>
+  <defs>
+    <linearGradient id="canvas" x2="1" y2="1">
+      <stop stop-color="#0d1d31"/><stop offset="1" stop-color="#0b1221"/>
+    </linearGradient>
+    <linearGradient id="replica" x2="1" y2="0">
+      <stop stop-color="#173e49"/><stop offset="1" stop-color="#2a3055"/>
+    </linearGradient>
+    <marker id="web" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5">
+      <path d="M1 1L6 3.5 1 6" fill="none" stroke="#54ddc9" stroke-linejoin="round"/>
+    </marker>
+    <marker id="sql" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5">
+      <path d="M1 1L6 3.5 1 6" fill="none" stroke="#ac9eff" stroke-linejoin="round"/>
+    </marker>
+    <marker id="storage" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5">
+      <path d="M1 1L6 3.5 1 6" fill="none" stroke="#f8c677" stroke-linejoin="round"/>
+    </marker>
+    <marker id="obs" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5">
+      <path d="M1 1L6 3.5 1 6" fill="none" stroke="#82beff" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="1100" height="640" rx="20" fill="url(#canvas)"/>
+  <g font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" fill="#f3f8ff">
+    <!-- The highlighted environment is the example drawn below. -->
+    <g fill="#b5a3ff">
+      <path d="M31 28l20 11v22L31 50zM55 41l20 11v22L55 63zM55 67l20 11v22L55 89z"/>
+      <path d="M79 52l20-11v22L79 74z" fill="#8873eb"/>
+    </g>
+    <text x="120" y="58" font-size="33" font-weight="bold">Terraform Infrastructure Lab</text>
+    <text x="121" y="87" font-size="19" fill="#b6c8dd">Reusable web and data modules across three environments</text>
+    <g font-size="17" font-weight="bold" text-anchor="middle">
+      <rect x="760" y="37" width="87" height="42" rx="21" fill="#163e42" stroke="#51cbb9"/>
+      <circle cx="783" cy="58" r="4.5" fill="#69e6cb"/>
+      <text x="811" y="64" fill="#86f5dd">dev</text>
+      <rect x="859" y="37" width="99" height="42" rx="21" fill="#162439" stroke="#435570"/>
+      <text x="908" y="64" fill="#b6c8dd">stage</text>
+      <rect x="970" y="37" width="98" height="42" rx="21" fill="#162439" stroke="#435570"/>
+      <text x="1019" y="64" fill="#b6c8dd">prod</text>
+    </g>
+
+    <!-- Only the two application replicas belong to both bridges. -->
+    <rect x="196" y="125" width="469" height="328" rx="20" fill="#123d40" fill-opacity=".52" stroke="#399587" stroke-width="1.7"/>
+    <rect x="429" y="125" width="458" height="328" rx="20" fill="#2a2655" fill-opacity=".45" stroke="#8274c6" stroke-width="1.7"/>
+    <g font-size="16" font-weight="bold" letter-spacing="1.6" text-anchor="middle">
+      <text x="100" y="168" fill="#bdcde1">HOST</text>
+      <text x="311" y="168" fill="#6fe5d2">WEB BRIDGE</text>
+      <text x="547" y="168" fill="#c6e6f9">REPLICAS</text>
+      <text x="776" y="168" fill="#c8b9ff">DATA BRIDGE</text>
+      <text x="993" y="168" fill="#ffd18c">VOLUMES</text>
+    </g>
+    <g font-size="17" text-anchor="middle" fill="#b8cadf">
+      <text x="100" y="194">Loopback</text>
+      <text x="311" y="194">Nginx + apps</text>
+      <text x="547" y="194">Python HTTP</text>
+      <text x="776" y="194">Internal only</text>
+      <text x="993" y="194">Docker</text>
+    </g>
+
+    <!-- Request path, SQL connections and volume mounts. -->
+    <g fill="none" stroke-width="2.7">
+      <g stroke="#54ddc9" marker-end="url(#web)">
+        <path d="M166 300H226"/>
+        <path d="M388 300H414Q422 300 422 292V259Q422 251 430 251H456"/>
+        <path d="M388 300H414Q422 300 422 308V341Q422 349 430 349H456"/>
+      </g>
+      <g stroke="#ac9eff" marker-end="url(#sql)">
+        <path d="M636 251H664Q672 251 672 259V292Q672 300 680 300H696"/>
+        <path d="M636 349H664Q672 349 672 341V308Q672 300 680 300H696"/>
+      </g>
+      <g stroke="#f8c677" marker-end="url(#storage)">
+        <path d="M856 300H894Q902 300 902 292V253Q902 245 910 245H921"/>
+        <path d="M856 300H894Q902 300 902 308V377Q902 385 910 385H921"/>
+        <path d="M902 307Q902 315 910 315H921"/>
+      </g>
+    </g>
+    <g stroke-width="1.5">
+      <rect x="30" y="244" width="138" height="112" rx="14" fill="#17283c" stroke="#586b84"/>
+      <rect x="230" y="244" width="158" height="112" rx="14" fill="#123b41" stroke="#50c5b7"/>
+      <rect x="460" y="217" width="176" height="68" rx="12" fill="url(#replica)" stroke="#82c7d7"/>
+      <rect x="460" y="315" width="176" height="68" rx="12" fill="url(#replica)" stroke="#82c7d7"/>
+      <rect x="700" y="244" width="156" height="112" rx="14" fill="#2c2954" stroke="#ac9eff"/>
+      <rect x="925" y="217" width="145" height="56" rx="12" fill="#302b28" stroke="#c89b5b"/>
+      <rect x="925" y="287" width="145" height="56" rx="12" fill="#302b28" stroke="#c89b5b"/>
+      <rect x="925" y="357" width="145" height="56" rx="12" fill="#302b28" stroke="#c89b5b"/>
+    </g>
+    <g fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke="#bdd5f1">
+        <rect x="82" y="260" width="34" height="23" rx="3"/>
+        <path d="M88 267l5 4-5 4m9 0h8M99 283v5m-8 0h16"/>
+      </g>
+      <g stroke="#6fe5d2">
+        <path d="M299 274h9q4 0 4-4v-3q0-4 4-4h3m-20 11h9q4 0 4 4v3q0 4 4 4h3"/>
+        <circle cx="295" cy="274" r="4"/><circle cx="323" cy="263" r="4"/><circle cx="323" cy="285" r="4"/>
+      </g>
+      <g stroke="#9cdede">
+        <path d="M490 242l-8 9 8 9m18-18 8 9-8 9m-6-21-6 24"/>
+        <path d="M490 340l-8 9 8 9m18-18 8 9-8 9m-6-21-6 24"/>
+      </g>
+      <g stroke="#c9bbff">
+        <ellipse cx="778" cy="263" rx="16" ry="5.5"/>
+        <path d="M762 263v19a16 5.5 0 0 0 32 0v-19m-32 9a16 5.5 0 0 0 32 0"/>
+      </g>
+      <g stroke="#ffd18c">
+        <path d="M941 247l4-12h21l4 12m-29 0h29v9h-29zm5 4h1m5 0h1"/>
+        <path d="M944 309a13 13 0 1 1-1 13m0-20v9h9m4-3v8l5 3"/>
+        <rect x="938" y="382" width="19" height="16" rx="3"/>
+        <path d="M941 382v-4a6.5 6.5 0 0 1 13 0v4m-6.5 6v4"/>
+      </g>
+    </g>
+    <g font-size="21" font-weight="bold" text-anchor="middle">
+      <text x="99" y="315">localhost</text>
+      <text x="309" y="315">Nginx</text>
+      <text x="569" y="247">app-1</text>
+      <text x="569" y="345">app-2</text>
+      <text x="778" y="315" font-size="18.5">PostgreSQL 18</text>
+      <text x="1017" y="252" font-size="19">Data</text>
+      <text x="1019" y="322" font-size="19">Backups</text>
+      <text x="1014" y="391" font-size="16.5">Credentials</text>
+    </g>
+    <g font-size="18" text-anchor="middle" fill="#ceddf0">
+      <text x="99" y="340">:18080</text>
+      <text x="309" y="340">Round robin</text>
+      <text x="569" y="271">:8080</text>
+      <text x="569" y="369">:8080</text>
+      <text x="778" y="340">TCP :5432</text>
+    </g>
+    <path d="M309 357v29" stroke="#6fe5d2" stroke-width="2" stroke-dasharray="4 4"/>
+    <g text-anchor="middle" font-size="17">
+      <text x="309" y="405" fill="#70e7d4" font-weight="bold">Ansible</text>
+      <text x="309" y="427" fill="#c6dddd">Response headers</text>
+      <text x="547" y="420" fill="#c5d6e8">Scale to 2–5 replicas</text>
+      <text x="778" y="420" fill="#d0c8fc">No published port</text>
+    </g>
+
+    <!-- Metrics and alerts flow left and right from Prometheus. -->
+    <rect x="30" y="478" width="1040" height="134" rx="16" fill="#122339" stroke="#385779" stroke-width="1.5"/>
+    <text x="52" y="511" font-size="16" font-weight="bold" letter-spacing="1.2" fill="#8bc7ff">OPTIONAL DEV MONITORING</text>
+    <text x="371" y="511" font-size="17" fill="#c1d3eb">HTTP probes on /healthz and app metrics from /metrics</text>
+    <g fill="none" stroke="#82beff" stroke-width="2.3" marker-end="url(#obs)">
+      <path d="M277 560H206"/>
+      <path d="M470 560H541"/>
+      <path d="M741 560H777Q785 560 785 552V545Q785 537 793 537H829"/>
+      <path d="M741 560H777Q785 560 785 568V575Q785 583 793 583H829" stroke-dasharray="5 4"/>
+    </g>
+    <g fill="#1c3551" stroke="#5381ac">
+      <rect x="52" y="534" width="150" height="52" rx="10"/>
+      <rect x="277" y="534" width="193" height="52" rx="10"/>
+      <rect x="545" y="534" width="196" height="52" rx="10"/>
+      <rect x="833" y="518" width="215" height="38" rx="10"/>
+      <rect x="833" y="564" width="215" height="38" rx="10" stroke-dasharray="5 4" fill="none"/>
+    </g>
+    <g font-size="20" font-weight="bold" text-anchor="middle">
+      <text x="127" y="567">Grafana</text>
+      <text x="374" y="567">Prometheus</text>
+      <text x="643" y="567">Alertmanager</text>
+      <text x="940" y="543" font-size="18">Local webhook</text>
+      <text x="940" y="589" font-size="17" fill="#b0d7ff" font-weight="normal">Telegram (opt-in)</text>
+    </g>
+  </g>
+</svg>

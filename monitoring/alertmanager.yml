@@ -1,0 +1,12 @@
+route:
+  receiver: local
+  group_by: [alertname, component]
+  group_wait: 0s
+  group_interval: 2s
+  repeat_interval: 1h
+
+receivers:
+  - name: local
+    webhook_configs:
+      - url: http://sink:8080/alerts
+        send_resolved: true

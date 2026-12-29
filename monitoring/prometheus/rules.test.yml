@@ -1,0 +1,68 @@
+rule_files: [rules.yml]
+evaluation_interval: 2s
+
+tests:
+  - name: A single failed replica triggers a warning then clears
+    interval: 2s
+    input_series:
+      - series: probe_success{job="http",component="proxy"}
+        values: "1x7"
+      - series: probe_success{job="http",component="app-1"}
+        values: "1 0 0 0 1 1"
+      - series: probe_success{job="http",component="app-2"}
+        values: "1x7"
+    alert_rule_test:
+      - {alertname: ReplicaUnavailable, eval_time: 4s, exp_alerts: []}
+      - alertname: ReplicaUnavailable
+        eval_time: 6s
+        exp_alerts:
+          - exp_labels: {job: http, component: app-1, severity: warning}
+            exp_annotations:
+              summary: app-1 failed its readiness check while Nginx still served orders
+      - {alertname: ReplicaUnavailable, eval_time: 8s, exp_alerts: []}
+      - {alertname: ProxyUnavailable, eval_time: 6s, exp_alerts: []}
+      - {alertname: ProbeMissing, eval_time: 6s, exp_alerts: []}
+
+  - name: A database failure also takes down the proxy readiness check
+    interval: 2s
+    input_series:
+      - series: probe_success{job="http",component="proxy"}
+        values: "0x4"
+      - series: probe_success{job="http",component="app-1"}
+        values: "0x4"
+      - series: probe_success{job="http",component="app-2"}
+        values: "0x4"
+      - series: til_db_up{job="app",instance="app-1:8080"}
+        values: "0x4"
+      - series: til_db_up{job="app",instance="app-2:8080"}
+        values: "0x4"
+    alert_rule_test:
+      - {alertname: ReplicaUnavailable, eval_time: 6s, exp_alerts: []}
+      - alertname: DatabaseUnavailable
+        eval_time: 6s
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: No reporting application instance can query PostgreSQL
+      - alertname: ProxyUnavailable
+        eval_time: 6s
+        exp_alerts:
+          - exp_labels: {job: http, component: proxy, severity: critical}
+            exp_annotations:
+              summary: Nginx did not return HTTP 200 on /healthz
+
+  - name: Failure to scrape probes is not an HTTP error
+    interval: 2s
+    input_series:
+      - series: up{job="http"}
+        values: "0x4"
+    alert_rule_test:
+      - alertname: ProbeMissing
+        eval_time: 6s
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: Missing probe results. Check the blackbox exporter and scrape targets.
+      - {alertname: ProxyUnavailable, eval_time: 6s, exp_alerts: []}
+      - {alertname: DatabaseUnavailable, eval_time: 6s, exp_alerts: []}
+      - {alertname: ReplicaUnavailable, eval_time: 6s, exp_alerts: []}
