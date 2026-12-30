@@ -81,9 +81,15 @@ python lab.py down
 
 <a name="observed-results"></a>
 
+### Local verification on 2026-12-30
+
+All [**five Python tests**](tests/test_app.py) passed on Windows with Python 3.12.16. They covered replica identity, database errors, unknown routes, request counts and Prometheus label escaping. This run exercised the service in isolation. Terraform plans and the live recovery drill are covered separately below.
+
 ### GitHub Actions
 
-[Run #1](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52443478462) **passed** on 2026-12-29 UTC at [`9d78925`](https://github.com/m1stica1/terraform-infrastructure-lab/commit/9d78925a85bc6a6077861fc7c8a21ad158fcb942). [Workflow](.github/workflows/lab.yml)
+[Run #2 · status and logs](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52821326132) · [`9bf2305`](https://github.com/m1stica1/terraform-infrastructure-lab/commit/9bf2305a3cfa8ba940dbab93f1aa48aa000e9c8f) · 2026-12-30 UTC · [Workflow](.github/workflows/lab.yml)
+
+[Run #1](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52443478462) **passed** on 2026-12-29 UTC at [`9d78925`](https://github.com/m1stica1/terraform-infrastructure-lab/commit/9d78925a85bc6a6077861fc7c8a21ad158fcb942).
 
 <a name="continuous-integration"></a>
 
