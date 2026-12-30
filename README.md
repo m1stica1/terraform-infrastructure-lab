@@ -87,13 +87,15 @@ All [**five Python tests**](tests/test_app.py) passed on Windows with Python 3.1
 
 ### GitHub Actions
 
-[Run #2 · status and logs](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52821326132) · [`9bf2305`](https://github.com/m1stica1/terraform-infrastructure-lab/commit/9bf2305a3cfa8ba940dbab93f1aa48aa000e9c8f) · 2026-12-30 UTC · [Workflow](.github/workflows/lab.yml)
-
-[Run #1](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52443478462) **passed** on 2026-12-29 UTC at [`9d78925`](https://github.com/m1stica1/terraform-infrastructure-lab/commit/9d78925a85bc6a6077861fc7c8a21ad158fcb942).
+[Run #2](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52821326132) **passed** on 2026-12-30 UTC at commit [`9bf2305`](https://github.com/m1stica1/terraform-infrastructure-lab/commit/9bf2305a3cfa8ba940dbab93f1aa48aa000e9c8f). [Workflow](.github/workflows/lab.yml)
 
 <a name="continuous-integration"></a>
 
-The [validation job](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52443478462/job/162231987521) passed all checks below. The [live recovery job](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52443478462/job/162232318811) deployed dev, completed the monitored drill, uploaded `dev-drill` and verified cleanup of the lab containers, networks and volumes.
+The [validation job](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52821326132/job/163507541977) passed seven Terraform contract tests, 35 Checkov checks and five Python tests, along with the format, lint and monitoring checks listed below.
+
+The [live recovery job](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52821326132/job/163643438740) deployed dev with Terraform 1.12.2 and Docker Engine 28.0.4. The `dev-drill` report recorded **20/20 successful requests** through `app-1` while `app-2` was down. The local webhook received both `firing` and `resolved` for `ReplicaUnavailable`.
+
+Terraform corrected drift, recreated the missing replica and scaled 2 → 3 → 2. Database recovery restored order `2` and preserved order `9001`. The second Ansible pass made zero changes, the final Terraform plan was empty and cleanup checks passed.
 
 Pull requests run [validation](tests/validate.py). Pushes and manual runs on `main` also run the recovery job. The workflow retains the JSON report for 14 days. The three-profile test runs separately.
 
