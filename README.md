@@ -1,15 +1,28 @@
 # Terraform Infrastructure Lab
 
-[![Terraform Infrastructure Lab](https://github.com/m1stica1/terraform-infrastructure-lab/actions/workflows/lab.yml/badge.svg?branch=main)](https://github.com/m1stica1/terraform-infrastructure-lab/actions/workflows/lab.yml)
-[Русская инструкция](docs/operations.ru.md) · [Drill report](evidence/drill.json) · [Profile isolation](evidence/profiles.json)
+[![GitHub Actions on main](https://github.com/m1stica1/terraform-infrastructure-lab/actions/workflows/lab.yml/badge.svg?branch=main)](https://github.com/m1stica1/terraform-infrastructure-lab/actions/workflows/lab.yml)
 
-**Can an order service survive a replica failure, recover from configuration drift and restore a deleted order without losing a newer one?** This lab provisions the service on a single Docker engine and tests those outcomes over HTTP, through the Docker API and against PostgreSQL.
+Terraform and Ansible deploy an order service on one Docker engine. The lab tests whether the service keeps answering when a replica stops, how Terraform repairs drift, and whether PostgreSQL can restore a deleted order while preserving a newer one.
+
+[Architecture](#architecture) · [Quick start](#quick-start) · [Verified results](#verified-results) · [Scope](#scope-and-limitations) · [Русская инструкция](docs/operations.ru.md)
+
+## Architecture
 
 ![Terraform web and data modules, Nginx, application replicas, PostgreSQL and the monitoring path](diagrams/topology.svg)
 
-## Run it
+<a name="how-it-works"></a>
 
-Use Python 3.11+, a local Linux Docker engine with Buildx and Compose v2, and internet access for the first build. The host needs no cloud credentials. Use a trusted checkout on a disposable engine. Terraform and Ansible containers mount the Docker socket, which grants control of the daemon.
+- The [web module](infra/modules/web) exposes Nginx on loopback. Nginx uses Docker DNS to discover two to five read-only Python replicas with stable Terraform `for_each` keys.
+- The [data module](infra/modules/data) provisions an internal network, PostgreSQL 18 and separate volumes for data, reader credentials and backups. The database container generates the passwords. Terraform never receives them.
+- [Ansible](ansible/README.md) validates the full Nginx configuration with a staged header policy. A change triggers an atomic file replacement and a reload.
+- The [monitoring stack](monitoring/README.md) checks each replica independently of Nginx. A working proxy can mask a failed replica.
+- The [recovery script](database/README.md) loads a `pg_dump` archive into a scratch database with `pg_restore` and copies back only the missing row.
+
+## Quick start
+
+<a name="run-it"></a>
+
+Use **Python 3.11+**, Git, curl and a local Linux Docker engine with Buildx and Compose v2. The first run downloads images, packages and the Terraform provider. No cloud credentials are required. Use a trusted checkout on a disposable engine because the Terraform and Ansible containers mount the Docker socket and can control the daemon.
 
 ```sh
 git clone https://github.com/m1stica1/terraform-infrastructure-lab.git
@@ -17,39 +30,31 @@ cd terraform-infrastructure-lab
 python tests/validate.py
 python lab.py up
 curl -i http://127.0.0.1:18080/healthz
+```
+
+Use `python3` if needed. Expect **HTTP 200**, the header `X-Lab-Environment: dev`, three orders and a total of 12,500 cents. Run `python lab.py check` to repeat the HTTP checks without applying a plan.
+
+### Run the recovery drill
+
+Use the default two-replica **dev** profile. The drill stops and removes a replica, changes a restart policy, scales the service and modifies synthetic orders. Run one operation at a time per profile.
+
+```sh
 python lab.py drill --monitoring
+```
+
+A successful run writes `.run/drill.json`. The drill starts and stops its own monitoring stack. For an interactive dashboard, follow the [monitoring guide](monitoring/README.md) separately. If the database exercise stops midway, follow the [recovery procedure](database/README.md#if-interrupted) before cleanup.
+
+### Cleanup
+
+Stop any manually started monitoring stack first. Keep `.run/` until cleanup finishes. **The following command removes the dev containers, networks and volumes, including the backup.**
+
+```sh
 python lab.py down
 ```
 
-Use `python3` if needed. The drill changes **synthetic data in dev** and temporarily stops, removes and adds application containers. It saves a successful report to `.run/drill.json`. The optional monitoring stack starts and stops with the drill. To explore the dashboard interactively, follow the [monitoring guide](monitoring/README.md).
+### Profiles on one engine
 
-**Cleanup removes the selected profile's containers, networks and volumes, including its backup.** Keep `.run/` until cleanup finishes. Run one operation per environment at a time.
-
-## Observed results
-
-The [local drill](evidence/drill.json) ran against real containers. HTTP samples include application identity, the Ansible response header, order count and total. A failed request fails the sample.
-
-| Experiment | Observation |
-| --- | --- |
-| Stop `app-2` | 20 of 20 requests returned HTTP 200 from `app-1`. Both replicas served traffic after restart |
-| Watch the outage | Grafana queried six panels. Alertmanager delivered matching `firing` and `resolved` events for `ReplicaUnavailable` to the local webhook |
-| Set `restart=always` manually | The plan contained one update. Terraform restored `unless-stopped` without replacing the container |
-| Delete `app-2` | One create action restored the missing replica under a new ID |
-| Scale 2 → 3 → 2 | Only `app-3` was created and removed. All three replicas served requests at peak |
-| Recover one order | Restored order 2 from a PostgreSQL archive while preserving newer order 9001. The total reached 14,000 cents before fixture cleanup |
-| Reconcile again | The final Terraform plan exited 0 with no changes. The repeat Ansible run reported `changed=0` |
-
-**What broke on the first attempt** — one request returned 504 when a connection to a stopped replica timed out during DNS convergence. The [Nginx configuration](infra/modules/web/nginx.conf) now allows one internal redirect to select a fresh upstream for read-only traffic. The measured client issues each request once. This short drill provides no uptime guarantee.
-
-## How it works
-
-- [Data module](infra/modules/data) owns an internal bridge, PostgreSQL 18 and separate volumes for data, the reader credential and dumps. PostgreSQL generates credentials inside the container. Terraform receives no database password.
-- [Web module](infra/modules/web) creates stable `for_each` keys for two to five read-only Python containers. Nginx discovers addresses through a shared Docker DNS alias. Only Nginx publishes an application port, bound to loopback.
-- [Ansible](ansible/README.md) tests the complete Nginx configuration with a staged header policy, atomically installs changes and reloads the proxy through a handler.
-- [Recovery script](database/README.md) takes a real `pg_dump`, commits a deletion and a new order, runs `pg_restore` in a scratch database and copies back only the missing row. Comparing counts alone would miss this failure.
-- [Operator CLI](lab.py) calls Terraform in a pinned container, checks plan actions before fault recovery and applies the saved plan. A plain `plan` previews changes. Each `up` makes and applies its own plan.
-
-## Profiles on one engine
+Each profile has [separate inputs](infra/environments), local state and a provider directory. The [operator CLI](lab.py) previews changes with `plan`. Each `up` creates its own plan and applies it if changes are needed. A replica override lasts for one command.
 
 | Profile | Endpoint | Default replicas | State directory |
 | --- | --- | ---: | --- |
@@ -57,7 +62,7 @@ The [local drill](evidence/drill.json) ran against real containers. HTTP samples
 | stage | [127.0.0.1:18081](http://127.0.0.1:18081) | 2 | `.run/stage/` |
 | prod | [127.0.0.1:18082](http://127.0.0.1:18082) | 3 | `.run/prod/` |
 
-The [isolation test](tests/profiles.py) inspected 13 containers, six networks and nine volumes across three running profiles. It verified loopback bindings, database isolation and read-only credential mounts, then checked 20 responses per endpoint. See the [recorded samples](evidence/profiles.json).
+This optional sequence starts all three profiles, [checks isolation](tests/profiles.py), removes stage and prod, then scales dev up and back down before cleanup.
 
 ```sh
 python lab.py up
@@ -72,21 +77,50 @@ python lab.py up
 python lab.py down
 ```
 
-Profiles use [separate inputs](infra/environments), local state and provider directories. A replica override lasts for one command. The dev monitoring queries assume two replicas. A manual `check` verifies HTTP responses without applying a plan.
+## Verified results
 
-## Continuous integration
+<a name="observed-results"></a>
 
-The [workflow](.github/workflows/lab.yml) grants read-only repository access. Pull requests run validation on disposable GitHub-hosted runners. Pushes to `main` and manual runs on `main` also deploy dev, run the full drill, upload only the JSON report as `dev-drill` and clean up even on failure.
+### GitHub Actions
 
-| Local validation | Coverage |
+[Run #1](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52443478462) **passed** on 2026-12-29 UTC at [`9d78925`](https://github.com/m1stica1/terraform-infrastructure-lab/commit/9d78925a85bc6a6077861fc7c8a21ad158fcb942). [Workflow](.github/workflows/lab.yml)
+
+<a name="continuous-integration"></a>
+
+The [validation job](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52443478462/job/162231987521) passed all checks below. The [live recovery job](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52443478462/job/162232318811) deployed dev, completed the monitored drill, uploaded `dev-drill` and verified cleanup of the lab containers, networks and volumes.
+
+Pull requests run [validation](tests/validate.py). Pushes and manual runs on `main` also run the recovery job. The workflow retains the JSON report for 14 days. The three-profile test runs separately.
+
+| Validation | Coverage |
 | --- | --- |
-| Terraform and TFLint | Formatting, locked provider initialization, validation, seven mock-provider contract tests and recursive linting |
-| Checkov | 26 application Dockerfile checks and nine checks across the three Terraform container declarations. [Three local policies](tests/policies) reject privileged mode, automatic port publication and non-loopback bindings |
-| Python | Five unit tests for the HTTP service and metrics |
-| Compose and Prometheus | Configuration validation, four alert rules and three rule-test scenarios |
+| Terraform and TFLint | Formatting, locked provider initialization, validation, seven [mock-provider contract tests](infra/tests/contracts.tftest.hcl) and recursive linting |
+| Checkov | 26 application Dockerfile checks and nine Terraform checks. [Three local policies](tests/policies) cover privileged mode, automatic port publication and non-loopback bindings across all three container declarations. |
+| Python | Five [unit tests](tests/test_app.py) for the HTTP service and metrics |
+| Compose and Prometheus | Configuration validation, four alert rules and three [rule-test scenarios](monitoring/prometheus/rules.test.yml) |
 
-Versions are pinned in [images.json](images.json), the [Terraform lock file](infra/.terraform.lock.hcl), Dockerfiles and [Compose](monitoring/compose.yaml). Distribution packages are installed at build time.
+Tool and image versions are pinned in [images.json](images.json), the [Terraform lock file](infra/.terraform.lock.hcl), Dockerfiles and [Compose](monitoring/compose.yaml). Distribution packages are installed at build time.
 
-## Operating limits
+### Local container tests
 
-The profile named `prod` demonstrates configuration reuse. The host, proxy and PostgreSQL instance are each single points of failure. A local backup volume helps with accidental row deletion but shares the host's failure domain. State is local. For a team deployment, plan for protected remote state with locking, independent backups and a tested recovery path for host loss. Telegram delivery requires explicit configuration and credentials. Default tests send notifications only to the local receiver.
+The [dev drill](evidence/drill.json) ran with Terraform 1.12.2 and Docker Engine 29.9.2. Each measured request checks the HTTP status, environment header, replica identity, order count and total. The client sends each request once.
+
+| Scenario | Observed result |
+| --- | --- |
+| Stop `app-2` | `app-1` served **20/20 requests with HTTP 200**. Both replicas served traffic after restart. |
+| Track the outage | Grafana queried six panels. Alertmanager delivered matching `firing` and `resolved` events for `ReplicaUnavailable` to the local webhook. |
+| Change the restart policy to `always` | Terraform restored `unless-stopped` with one in-place update. |
+| Delete `app-2` | A single create action restored the missing replica with a new container ID. |
+| Scale 2 → 3 → 2 | Only `app-3` was added and removed. All three replicas served requests at peak. Nginx and PostgreSQL kept their IDs. |
+| Restore a deleted order | Order `2` returned alongside newer order `9001`. The total reached 14,000 cents and returned to 12,500 after fixture cleanup. |
+| Repeat the configuration | The second Ansible pass reported `changed=0`. The final Terraform plan exited 0 with no changes. |
+| [Check profile isolation](evidence/profiles.json) | A separate run verified 13 containers, six networks and nine volumes across three profiles, including loopback bindings, database isolation and read-only credential mounts. **60/60 HTTP requests passed**, 20 per profile. |
+
+An earlier attempt returned HTTP 504 during DNS convergence. The [Nginx configuration](infra/modules/web/nginx.conf) now allows one internal redirect to select a fresh upstream for read-only traffic. The sample measures this specific drill and gives no uptime guarantee.
+
+## Scope and limitations
+
+<a name="operating-limits"></a>
+
+- The `prod` profile demonstrates configuration reuse. The host, Nginx proxy and database are each single points of failure. Terraform repairs drift when an operator applies a plan.
+- The local backup shares the host's failure domain. For a team deployment, plan for protected remote state with locking, independent backups and a tested recovery path for host loss.
+- Default notifications go only to a local receiver. Telegram delivery requires explicit configuration and credentials.
