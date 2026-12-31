@@ -87,6 +87,8 @@ All [**five Python tests**](tests/test_app.py) passed on Windows with Python 3.1
 
 ### GitHub Actions
 
+<!-- ci:results:start -->
+
 [Run #2](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52821326132) **passed** on 2026-12-30 UTC at commit [`9bf2305`](https://github.com/m1stica1/terraform-infrastructure-lab/commit/9bf2305a3cfa8ba940dbab93f1aa48aa000e9c8f). [Workflow](.github/workflows/lab.yml)
 
 <a name="continuous-integration"></a>
@@ -97,13 +99,15 @@ The [live recovery job](https://github.com/m1stica1/terraform-infrastructure-lab
 
 Terraform corrected drift, recreated the missing replica and scaled 2 → 3 → 2. Database recovery restored order `2` and preserved order `9001`. The second Ansible pass made zero changes, the final Terraform plan was empty and cleanup checks passed.
 
+<!-- ci:results:end -->
+
 Pull requests run [validation](tests/validate.py). Pushes and manual runs on `main` also run the recovery job. The workflow retains the JSON report for 14 days. The three-profile test runs separately.
 
 | Validation | Coverage |
 | --- | --- |
-| Terraform and TFLint | Formatting, locked provider initialization, validation, seven [mock-provider contract tests](infra/tests/contracts.tftest.hcl) and recursive linting |
-| Checkov | 26 application Dockerfile checks and nine Terraform checks. [Three local policies](tests/policies) cover privileged mode, automatic port publication and non-loopback bindings across all three container declarations. |
-| Python | Five [unit tests](tests/test_app.py) for the HTTP service and metrics |
+| Terraform and TFLint | Formatting, locked provider initialization, validation, [mock-provider contract tests](infra/tests/contracts.tftest.hcl) and recursive linting |
+| Checkov | Application Dockerfile and Terraform checks. [Three local policies](tests/policies) cover privileged mode, automatic port publication and non-loopback bindings across all three container declarations. |
+| Python | [Unit tests](tests/test_app.py) for the HTTP service and metrics |
 | Compose and Prometheus | Configuration validation, four alert rules and three [rule-test scenarios](monitoring/prometheus/rules.test.yml) |
 
 Tool and image versions are pinned in [images.json](images.json), the [Terraform lock file](infra/.terraform.lock.hcl), Dockerfiles and [Compose](monitoring/compose.yaml). Distribution packages are installed at build time.
