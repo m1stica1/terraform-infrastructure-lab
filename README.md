@@ -89,13 +89,13 @@ All [**five Python tests**](tests/test_app.py) passed on Windows with Python 3.1
 
 <!-- ci:results:start -->
 
-[Run #2](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52821326132) **passed** on 2026-12-30 UTC at commit [`9bf2305`](https://github.com/m1stica1/terraform-infrastructure-lab/commit/9bf2305a3cfa8ba940dbab93f1aa48aa000e9c8f). [Workflow](.github/workflows/lab.yml)
+[Run #3](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52918461493) **passed** on 2026-12-31 UTC at commit [`c0780dc`](https://github.com/m1stica1/terraform-infrastructure-lab/commit/c0780dc344279312668a5a7f369a8698266022b0). [Workflow](.github/workflows/lab.yml)
 
 <a name="continuous-integration"></a>
 
-The [validation job](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52821326132/job/163507541977) passed seven Terraform contract tests, 35 Checkov checks and five Python tests, along with the format, lint and monitoring checks listed below.
+The [validation job](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52918461493/job/163832591784) passed 7 Terraform contract tests, 35 Checkov checks and 5 Python tests, along with the format, lint and monitoring checks listed below.
 
-The [live recovery job](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52821326132/job/163643438740) deployed dev with Terraform 1.12.2 and Docker Engine 28.0.4. The `dev-drill` report recorded **20/20 successful requests** through `app-1` while `app-2` was down. The local webhook received both `firing` and `resolved` for `ReplicaUnavailable`.
+The [live recovery job](https://github.com/m1stica1/terraform-infrastructure-lab/actions/runs/52918461493/job/163832835763) deployed dev with Terraform 1.12.2 and Docker Engine 28.0.4. The `dev-drill` report recorded **20/20 successful requests** through `app-1` while `app-2` was down. The local webhook received both `firing` and `resolved` for `ReplicaUnavailable`.
 
 Terraform corrected drift, recreated the missing replica and scaled 2 → 3 → 2. Database recovery restored order `2` and preserved order `9001`. The second Ansible pass made zero changes, the final Terraform plan was empty and cleanup checks passed.
 

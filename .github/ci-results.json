@@ -1,0 +1,24 @@
+{
+  "attempt": 1,
+  "date": "2026-12-31",
+  "jobs": {
+    "Contracts and static checks": 163832591784,
+    "Live deployment and recovery": 163832835763
+  },
+  "metrics": {
+    "checkov": 35,
+    "contracts": 7,
+    "docker": "28.0.4",
+    "preserved": 9001,
+    "requests": 20,
+    "restored": 2,
+    "terraform": "1.12.2",
+    "tests": 5
+  },
+  "number": 3,
+  "repo": "terraform-infrastructure-lab",
+  "run": 52918461493,
+  "schema": 1,
+  "sha": "c0780dc344279312668a5a7f369a8698266022b0",
+  "workflow": "lab.yml"
+}
